@@ -1,0 +1,177 @@
+// Krikbuzz Live — Normalized PostgreSQL Schema (Prisma ORM)
+// Designed for all stages so future stages require no destructive schema churn.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FAN
+  ADMIN
+}
+
+enum MatchStatus {
+  LIVE
+  PAUSED
+  COMPLETED
+}
+
+enum PredictionStatus {
+  PENDING
+  SCORED
+}
+
+enum ModerationStatus {
+  APPROVED
+  FLAGGED
+  REJECTED
+}
+
+enum CommentaryStatus {
+  PENDING
+  GENERATED
+  FALLBACK
+  FAILED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(FAN)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Match {
+  id             String       @id
+  name           String
+  format         String       @default("T20")
+  teamA          String       @default("Mumbai Mavericks")
+  teamB          String       @default("Chennai Challengers")
+  totalOvers     Int          @default(20)
+  status         MatchStatus  @default(LIVE)
+  currentCycle   Int          @default(1)
+  currentInnings Int          @default(1)
+  currentOver    Int          @default(0)
+  // Monotonically increasing sequence counter per match; never reset on cycle restart.
+  lastSeq        Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  balls          Ball[]
+  predictions    Prediction[]
+  overResults    OverResult[]
+  chatMessages   ChatMessage[]
+
+  @@index([status])
+}
+
+model Ball {
+  id              String        @id @default(cuid())
+  matchId         String
+  seq             Int
+  cycleId         Int
+  innings         Int
+  over            Int
+  ball            Int
+  batter          String
+  nonStriker      String?
+  bowler          String
+  batsmanRuns     Int           @default(0)
+  extras          Int           @default(0)
+  totalRuns       Int           @default(0)
+  extraType       String?
+  isLegal         Boolean       @default(true)
+  wicket          Boolean       @default(false)
+  wicketType      String?
+  dismissedBatter String?
+  commentary      String?
+  createdAt       DateTime      @default(now())
+
+  match           Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  aiCommentary    AICommentary?
+
+  @@unique([matchId, seq])
+  @@index([matchId, seq])
+  @@index([matchId, cycleId, innings, over])
+}
+
+model Prediction {
+  id        String           @id @default(cuid())
+  userId    String
+  matchId   String
+  cycleId   Int
+  innings   Int
+  over      Int
+  // Allowed values enforced via Zod and PostgreSQL CHECK constraint: "0-5", "6-10", "11+"
+  bucket    String
+  points    Int?
+  status    PredictionStatus @default(PENDING)
+  createdAt DateTime         @default(now())
+  scoredAt  DateTime?
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, cycleId, innings, over])
+  @@index([matchId, status, userId])
+  @@index([matchId, cycleId, innings, over])
+  @@index([userId, createdAt])
+}
+
+model OverResult {
+  id          String    @id @default(cuid())
+  matchId     String
+  cycleId     Int
+  innings     Int
+  over        Int
+  totalRuns   Int
+  completedAt DateTime  @default(now())
+  scoredAt    DateTime?
+
+  match       Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, cycleId, innings, over])
+  @@index([matchId, cycleId, innings, over])
+}
+
+model ChatMessage {
+  id               String           @id @default(cuid())
+  matchId          String
+  userId           String
+  text             String
+  moderationStatus ModerationStatus @default(APPROVED)
+  createdAt        DateTime         @default(now())
+
+  match            Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt, id])
+  @@index([userId, createdAt])
+}
+
+model AICommentary {
+  id        String           @id @default(cuid())
+  // Unique constraint prevents duplicate commentary generation for the same delivery.
+  ballId    String           @unique
+  text      String
+  status    CommentaryStatus @default(PENDING)
+  createdAt DateTime         @default(now())
+
+  ball      Ball             @relation(fields: [ballId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
