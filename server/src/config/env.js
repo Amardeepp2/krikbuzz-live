@@ -21,14 +21,32 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   DEMO_MATCH_ID: z.string().min(1).default('demo'),
   SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(100).max(3000).default(2500),
+  SIMULATOR_STALL_THRESHOLD_MS: z.coerce.number().int().min(5000).max(300_000).default(30_000),
   SIMULATOR_AUTO_START: z
     .enum(['true', 'false'])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === 'true')),
+  BALL_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  RETENTION_INTERVAL_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(6 * 60 * 60 * 1000),
+  DB_SIZE_LIMIT_MB: z.coerce.number().int().min(50).max(100_000).default(500),
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
   API_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60 * 1000),
   API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+  AI_PROVIDER: z.enum(['groq', 'gemini', 'none']).optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-20b'),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(200).max(30_000).default(4000),
+  AI_MAX_RPM: z.coerce.number().int().min(1).max(600).default(8),
+  AI_COOLDOWN_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  AI_GROQ_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(100),
+  AI_GEMINI_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(20),
+  AI_COMMENTARY_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(60),
+  AI_ASK_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(20),
+  AI_MODERATION_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(20),
+  AI_COMMENTARY_BATCH_SIZE: z.coerce.number().int().min(1).max(20).default(10),
 });
 
 let cachedConfig = null;
@@ -65,7 +83,13 @@ export function loadConfig(rawEnv = process.env) {
     demoMatchId: data.DEMO_MATCH_ID,
     simulator: Object.freeze({
       intervalMs: data.SIMULATOR_INTERVAL_MS,
+      stallThresholdMs: data.SIMULATOR_STALL_THRESHOLD_MS,
       autoStart: data.SIMULATOR_AUTO_START ?? data.NODE_ENV !== 'test',
+    }),
+    storage: Object.freeze({
+      ballRetentionDays: data.BALL_RETENTION_DAYS,
+      retentionIntervalMs: data.RETENTION_INTERVAL_MS,
+      dbSizeLimitMb: data.DB_SIZE_LIMIT_MB,
     }),
     authRateLimit: Object.freeze({
       windowMs: data.AUTH_RATE_LIMIT_WINDOW_MS,
@@ -74,6 +98,29 @@ export function loadConfig(rawEnv = process.env) {
     apiRateLimit: Object.freeze({
       windowMs: data.API_RATE_LIMIT_WINDOW_MS,
       max: data.API_RATE_LIMIT_MAX,
+    }),
+    ai: Object.freeze({
+      // Default primary order prefers Groq (100/day) with automatic Gemini (20/day) failover.
+      provider:
+        data.AI_PROVIDER ||
+        (data.GROQ_API_KEY?.trim() ? 'groq' : data.GEMINI_API_KEY?.trim() ? 'gemini' : 'none'),
+      geminiApiKey: data.GEMINI_API_KEY?.trim() || '',
+      geminiModel: data.GEMINI_MODEL,
+      groqApiKey: data.GROQ_API_KEY?.trim() || '',
+      groqModel: data.GROQ_MODEL,
+      timeoutMs: data.AI_TIMEOUT_MS,
+      maxRpm: data.AI_MAX_RPM,
+      cooldownMs: data.AI_COOLDOWN_MS,
+      providerDailyLimits: Object.freeze({
+        groq: data.AI_GROQ_DAILY_LIMIT,
+        gemini: data.AI_GEMINI_DAILY_LIMIT,
+      }),
+      featureDailyLimits: Object.freeze({
+        commentary: data.AI_COMMENTARY_DAILY_LIMIT,
+        ask: data.AI_ASK_DAILY_LIMIT,
+        moderation: data.AI_MODERATION_DAILY_LIMIT,
+      }),
+      commentaryBatchSize: data.AI_COMMENTARY_BATCH_SIZE,
     }),
   });
 }

@@ -2,7 +2,12 @@ import { badRequest, notFound } from '../utils/errors.js';
 import { serializeBall, serializeMatch } from '../utils/serializers.js';
 import { buildScoreboard } from '../simulator/scoring.js';
 
-export function createMatchService({ matchRepository, ballRepository, simulatorRegistry = null }) {
+export function createMatchService({
+  matchRepository,
+  ballRepository,
+  matchCache = null,
+  simulatorRegistry = null,
+}) {
   return {
     async listMatches() {
       const matches = await matchRepository.findAll();
@@ -12,6 +17,19 @@ export function createMatchService({ matchRepository, ballRepository, simulatorR
     },
 
     async getMatchById(matchId) {
+      if (matchCache) {
+        const cached = await matchCache.getMatchState(matchId);
+        if (!cached) {
+          throw notFound(`Match "${matchId}" not found`);
+        }
+        return {
+          match: serializeMatch(cached.match, {
+            totalBalls: cached.totalBalls,
+            latestBall: cached.latestBall ? serializeBall(cached.latestBall) : null,
+          }),
+        };
+      }
+
       const match = await matchRepository.findById(matchId);
       if (!match) {
         throw notFound(`Match "${matchId}" not found`);
@@ -31,7 +49,9 @@ export function createMatchService({ matchRepository, ballRepository, simulatorR
     },
 
     async getBallsSince(matchId, { since = 0, limit = 100 } = {}) {
-      const match = await matchRepository.findById(matchId);
+      const match = matchCache
+        ? (await matchCache.getMatchState(matchId))?.match
+        : await matchRepository.findById(matchId);
       if (!match) {
         throw notFound(`Match "${matchId}" not found`);
       }
@@ -51,6 +71,14 @@ export function createMatchService({ matchRepository, ballRepository, simulatorR
     },
 
     async getScoreboard(matchId) {
+      if (matchCache) {
+        const cached = await matchCache.getMatchState(matchId);
+        if (!cached) {
+          throw notFound(`Match "${matchId}" not found`);
+        }
+        return { scoreboard: cached.scoreboard };
+      }
+
       const match = await matchRepository.findById(matchId);
       if (!match) {
         throw notFound(`Match "${matchId}" not found`);
@@ -85,6 +113,10 @@ export function createMatchService({ matchRepository, ballRepository, simulatorR
       }
 
       const updatedMatch = await matchRepository.findById(matchId);
+      if (matchCache && updatedMatch) {
+        matchCache.updateMatchMetadata(updatedMatch);
+      }
+
       return {
         action,
         match: serializeMatch(updatedMatch),

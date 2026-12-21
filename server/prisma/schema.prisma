@@ -175,3 +175,18 @@ model AICommentary {
 
   @@index([status, createdAt])
 }
+
+model AiDailyUsage {
+  id        String   @id @default(cuid())
+  // UTC calendar day in YYYY-MM-DD format; persisted so restarts never reset quotas.
+  day       String
+  provider  String
+  feature   String
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([day, provider, feature])
+  @@index([day])
+  @@index([day, provider])
+  @@index([day, feature])
+}

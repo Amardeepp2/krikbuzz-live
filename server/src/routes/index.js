@@ -7,6 +7,10 @@ export function createApiRouter({
   healthController,
   authController,
   matchController,
+  predictionController,
+  chatController,
+  askController,
+  chatRateLimiter,
   authenticate,
   authRateLimiter,
 }) {
@@ -17,7 +21,17 @@ export function createApiRouter({
     '/auth',
     createAuthRouter({ authController, authenticate, authRateLimiter }),
   );
-  router.use('/matches', createMatchRouter({ matchController, authenticate }));
+  router.use(
+    '/matches',
+    createMatchRouter({
+      matchController,
+      predictionController,
+      chatController,
+      askController,
+      chatRateLimiter,
+      authenticate,
+    }),
+  );
 
   return router;
 }

@@ -38,8 +38,18 @@ HTTP Request
   - `protocol.js`: Canonical `"ball"`, `"sync_complete"`, and `"error"` message builders.
   - `wsHub.js`: Race-free 10-step catch-up (register room subscriber -> buffer live -> replay DB pages -> drain & deduplicate by `seq` -> switch to live), single JSON serialization per broadcast, per-match room isolation, heartbeat ping/pong, and 1 MB slow-consumer backpressure protection.
 
+## Stage 4 & 5 Additions
+- **Predictions & Leaderboard (`prediction.rules.js`, `prediction.repository.js`, `prediction.service.js`):**
+  - Locking checks performed atomically inside `prisma.$transaction` with `Match` row lock (`FOR UPDATE`).
+  - Unique DB constraint `(userId, matchId, cycleId, innings, over)` prevents concurrent duplicates (`409`).
+  - Idempotent transactional over scoring locks `OverResult` (`FOR UPDATE`) and checks `scoredAt === null` so points can never be awarded twice.
+  - Leaderboard uses a single grouped SQL query (zero N+1) and broadcasts via WebSocket after scoring.
+- **Fan Chat & AI Layer (`server/src/ai/`, `server/src/jobs/commentaryWorker.js`, `chatRateLimit.middleware.js`):**
+  - Sliding-window per-user chat limiter enforces 5 messages / 10 seconds (`429`).
+  - Two-stage moderation runs before persistence/broadcast (`422`).
+  - Async commentary worker runs independently of ball broadcast with RPM headroom reservation and deterministic fallback.
+  - Ask the Match grounds every answer in PostgreSQL facts and blocks hallucinated numeric claims.
+
 ## Planned Stages
-- Stage 4: Over predictions, transactional scoring & leaderboard.
-- Stage 5: Fan chat moderation, AI commentary & grounded Ask the Match (`server/src/ai/`, `server/src/jobs/`).
 - Stage 6: Full responsive React match centre UI.
 - Stage 7: Full QA and deployment.

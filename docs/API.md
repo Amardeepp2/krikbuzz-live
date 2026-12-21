@@ -132,3 +132,47 @@ ws://localhost:3001/ws?matchId=demo&since=25
   "replayed": 3
 }
 ```
+
+## Predictions & Leaderboard (Stage 4)
+### `POST /api/matches/:id/predictions` (Authenticated)
+- Request: `{ "innings": 1, "over": 5, "bucket": "6-10" }` (buckets: `"0-5"`, `"6-10"`, `"11+"`).
+- **201 Created**: `{ "prediction": { ... } }`
+- **400 Bad Request**: Invalid bucket, innings, or over.
+- **409 Conflict**: Target over already started/completed or duplicate prediction for this over.
+
+### `GET /api/matches/:id/predictions/me` (Authenticated)
+Returns the authenticated user's leaderboard standing and prediction history for the match.
+
+### `GET /api/matches/:id/leaderboard`
+Returns ranked users sorted by `totalPoints DESC`, `correctPredictions DESC`, deterministic tie-breaker.
+Also broadcast via WebSocket as `{ "type": "leaderboard", "matchId": "demo", "scoredOver": {...}, "leaderboard": [...] }` after an over finishes and is scored idempotently.
+
+## Fan Chat (Stage 5)
+### `GET /api/matches/:id/chat?limit=50&before=<ISO>`
+Returns paginated approved chat messages ordered oldest -> newest.
+
+### `POST /api/matches/:id/chat` (Authenticated)
+- Rate limit: **5 messages per user per 10 seconds** (`429` on 6th message).
+- Moderation runs **before** persistence or broadcast (`422` `MODERATION_REJECTED` on abuse/threats/spam).
+- Request: `{ "text": "What a shot!" }`
+- **201 Created**: `{ "message": { "id", "matchId", "userId", "userName", "text", "createdAt" } }`
+- Broadcasts via WebSocket as `{ "type": "chat", "matchId": "demo", "message": { ... } }`.
+
+## Ask the Match AI (Stage 5)
+### `POST /api/matches/:id/ask`
+- Request: `{ "question": "Who is the top scorer?" }`
+- **200 OK**: `{ "answer": "...", "grounded": true, "source": "deterministic|llm_verified|deterministic_fallback|refusal", "intent": "..." }`
+- Refuses unsupported/external/speculative questions with:
+  `"I don't have enough verified match data to answer that question."`
+
+## Asynchronous AI Commentary WebSocket Event (Stage 5)
+```json
+{
+  "type": "commentary",
+  "matchId": "demo",
+  "ballId": "...",
+  "seq": 26,
+  "text": "FOUR! A. Sharma finds the boundary.",
+  "status": "generated"
+}
+```
