@@ -1,7 +1,8 @@
-import { notFound } from '../utils/errors.js';
+import { badRequest, notFound } from '../utils/errors.js';
 import { serializeBall, serializeMatch } from '../utils/serializers.js';
+import { buildScoreboard } from '../simulator/scoring.js';
 
-export function createMatchService({ matchRepository, ballRepository }) {
+export function createMatchService({ matchRepository, ballRepository, simulatorRegistry = null }) {
   return {
     async listMatches() {
       const matches = await matchRepository.findAll();
@@ -46,6 +47,48 @@ export function createMatchService({ matchRepository, ballRepository }) {
         lastSeq,
         currentMatchSeq: match.lastSeq,
         balls: serialized,
+      };
+    },
+
+    async getScoreboard(matchId) {
+      const match = await matchRepository.findById(matchId);
+      if (!match) {
+        throw notFound(`Match "${matchId}" not found`);
+      }
+
+      const cycleBalls = await ballRepository.findByCycle(matchId, match.currentCycle);
+      return {
+        scoreboard: buildScoreboard(match, cycleBalls),
+      };
+    },
+
+    async controlSimulation(matchId, action) {
+      const match = await matchRepository.findById(matchId);
+      if (!match) {
+        throw notFound(`Match "${matchId}" not found`);
+      }
+
+      const simulator = simulatorRegistry?.get(matchId);
+      if (!simulator) {
+        throw badRequest(`No simulator configured for match "${matchId}"`);
+      }
+
+      let simulatorStatus;
+      if (action === 'start') {
+        simulatorStatus = await simulator.start();
+      } else if (action === 'pause') {
+        simulatorStatus = await simulator.pause();
+      } else if (action === 'resume') {
+        simulatorStatus = await simulator.resume();
+      } else {
+        throw badRequest(`Unsupported simulation action: ${action}`);
+      }
+
+      const updatedMatch = await matchRepository.findById(matchId);
+      return {
+        action,
+        match: serializeMatch(updatedMatch),
+        simulator: simulatorStatus,
       };
     },
   };

@@ -17,7 +17,7 @@ export function createApiRouter({
     '/auth',
     createAuthRouter({ authController, authenticate, authRateLimiter }),
   );
-  router.use('/matches', createMatchRouter({ matchController }));
+  router.use('/matches', createMatchRouter({ matchController, authenticate }));
 
   return router;
 }

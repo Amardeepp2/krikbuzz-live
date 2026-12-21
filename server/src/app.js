@@ -32,7 +32,11 @@ export function createApp(overrides = {}) {
 
   const healthService = createHealthService({ checkDatabase });
   const authService = createAuthService({ userRepository, config });
-  const matchService = createMatchService({ matchRepository, ballRepository });
+  const matchService = createMatchService({
+    matchRepository,
+    ballRepository,
+    simulatorRegistry: overrides.simulatorRegistry || null,
+  });
 
   const healthController = createHealthController({ healthService });
   const authController = createAuthController({ authService });

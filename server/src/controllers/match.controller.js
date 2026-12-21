@@ -16,5 +16,17 @@ export function createMatchController({ matchService }) {
       const result = await matchService.getBallsSince(id, { since, limit });
       return res.status(200).json(result);
     },
+
+    async getScoreboard(req, res) {
+      const result = await matchService.getScoreboard(req.validated.params.id);
+      return res.status(200).json(result);
+    },
+
+    async simulate(req, res) {
+      const { id } = req.validated.params;
+      const { action } = req.validated.body;
+      const result = await matchService.controlSimulation(id, action);
+      return res.status(200).json(result);
+    },
   };
 }

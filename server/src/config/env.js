@@ -20,6 +20,11 @@ const envSchema = z.object({
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   DEMO_MATCH_ID: z.string().min(1).default('demo'),
+  SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(100).max(3000).default(2500),
+  SIMULATOR_AUTO_START: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
   API_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60 * 1000),
@@ -58,6 +63,10 @@ export function loadConfig(rawEnv = process.env) {
     bcryptRounds: data.BCRYPT_ROUNDS,
     corsOrigins,
     demoMatchId: data.DEMO_MATCH_ID,
+    simulator: Object.freeze({
+      intervalMs: data.SIMULATOR_INTERVAL_MS,
+      autoStart: data.SIMULATOR_AUTO_START ?? data.NODE_ENV !== 'test',
+    }),
     authRateLimit: Object.freeze({
       windowMs: data.AUTH_RATE_LIMIT_WINDOW_MS,
       max: data.AUTH_RATE_LIMIT_MAX,

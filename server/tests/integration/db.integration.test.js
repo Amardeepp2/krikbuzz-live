@@ -1,29 +1,36 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
 import { afterAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../src/app.js';
-import { disconnectPrisma, getPrismaClient } from '../../src/config/prisma.js';
+import { createUserRepository } from '../../src/repositories/user.repository.js';
+import { createMatchRepository } from '../../src/repositories/match.repository.js';
+import { createBallRepository } from '../../src/repositories/ball.repository.js';
+import { createTestPrisma, getTestDatabaseUrl, resetTestMatch } from '../helpers/testDb.js';
+import { createTestConfig } from '../helpers/inMemoryRepos.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+const describeIfDb = getTestDatabaseUrl() ? describe : describe.skip;
 
-const testDbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
-if (process.env.TEST_DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-}
-const describeIfDb = testDbUrl ? describe : describe.skip;
+describeIfDb('Stage 1 PostgreSQL integration tests (separate test DB)', () => {
+  const prisma = createTestPrisma();
+  const userRepository = createUserRepository(prisma);
+  const matchRepository = createMatchRepository(prisma);
+  const ballRepository = createBallRepository(prisma);
 
-describeIfDb('PostgreSQL integration tests (Stage 1)', () => {
+  const app = createApp({
+    config: createTestConfig(),
+    userRepository,
+    matchRepository,
+    ballRepository,
+    checkDatabase: async () => {
+      await prisma.$queryRaw`SELECT 1`;
+      return { connected: true };
+    },
+  });
+
   afterAll(async () => {
-    await disconnectPrisma();
+    await prisma.$disconnect();
   });
 
   it('reports database connected on GET /api/health', async () => {
-    const app = createApp();
     const res = await request(app).get('/api/health');
 
     expect(res.status).toBe(200);
@@ -31,18 +38,24 @@ describeIfDb('PostgreSQL integration tests (Stage 1)', () => {
     expect(res.body.database).toBe('connected');
   });
 
-  it('contains seeded demo match with id "demo"', async () => {
-    const app = createApp();
-    const res = await request(app).get('/api/matches/demo');
+  it('serves match details and scoreboard from the test database', async () => {
+    const match = await resetTestMatch(prisma, { id: 'demo-stage1-test' });
+    try {
+      const res = await request(app).get(`/api/matches/${match.id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.match.id).toBe(match.id);
 
-    expect(res.status).toBe(200);
-    expect(res.body.match.id).toBe('demo');
+      const board = await request(app).get(`/api/matches/${match.id}/scoreboard`);
+      expect(board.status).toBe(200);
+      expect(board.body.scoreboard.overs).toBe('0.0');
+      expect(board.body.scoreboard.runs).toBe(0);
+    } finally {
+      await prisma.match.deleteMany({ where: { id: match.id } });
+    }
   });
 
-  it('enforces unique email and allows clean cleanup', async () => {
-    const prisma = getPrismaClient();
+  it('enforces unique email and prevents role escalation on signup', async () => {
     const email = `integration-${Date.now()}@example.com`;
-    const app = createApp();
 
     const first = await request(app).post('/api/auth/signup').send({
       name: 'Integration Fan',

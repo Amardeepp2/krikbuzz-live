@@ -14,9 +14,16 @@ export function createMatchRepository(prisma = getPrismaClient()) {
       });
     },
 
+    async updateStatus(matchId, status, tx = prisma) {
+      return tx.match.update({
+        where: { id: matchId },
+        data: { status },
+      });
+    },
+
     /**
      * Atomically allocate the next monotonic sequence number for a match.
-     * Used by Stage 2 ball persistence inside a database transaction.
+     * Used by ball persistence inside a database transaction.
      */
     async allocateNextSeq(matchId, tx = prisma) {
       const updated = await tx.match.update({

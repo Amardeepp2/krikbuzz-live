@@ -74,3 +74,61 @@ Replay endpoint returning persisted deliveries with `seq > since` ordered ascend
   "balls": [ ... ]
 }
 ```
+
+### `GET /api/matches/:id/scoreboard`
+Reconstructs the authoritative scoreboard from persisted deliveries for the current cycle (overs from legal balls only, run rate, extras breakdown, target/RRR in innings 2, batting & bowling cards, current over, and recent deliveries).
+- **200 OK**: `{ "scoreboard": { ... } }`
+- **404 Not Found**: Unknown match ID.
+
+### `POST /api/matches/:id/simulate` (ADMIN ONLY)
+Requires `Authorization: Bearer <ADMIN_JWT_TOKEN>`. Controls the simulator lifecycle.
+- Request: `{ "action": "start" | "pause" | "resume" }`
+- **200 OK**: `{ "action": "...", "match": { ... }, "simulator": { ... } }`
+- **401 Unauthorized**: Missing/invalid token.
+- **403 Forbidden**: Authenticated user is a `FAN`.
+
+## WebSocket Real-Time Protocol
+Connect to:
+```
+ws://localhost:3001/ws?matchId=demo&since=25
+```
+- `matchId`: required (`[a-zA-Z0-9_-]{1,64}`).
+- `since`: optional non-negative integer. When provided, replays every persisted delivery with `seq > since` in ascending order using race-free buffering, emits `sync_complete`, then streams live events.
+- Malformed query parameters close with code `1008`.
+
+### Server -> Client `ball` event
+```json
+{
+  "type": "ball",
+  "seq": 26,
+  "matchId": "demo",
+  "cycleId": 1,
+  "innings": 1,
+  "over": 5,
+  "ball": 2,
+  "batter": "A. Sharma",
+  "nonStriker": "R. Verma",
+  "bowler": "D. Chahar",
+  "runs": 4,
+  "batsmanRuns": 4,
+  "extras": 0,
+  "totalRuns": 4,
+  "extraType": null,
+  "isLegal": true,
+  "wicket": false,
+  "wicketType": null,
+  "dismissedBatter": null,
+  "commentary": "FOUR! A. Sharma finds the boundary.",
+  "publishedAt": 1734780000000
+}
+```
+
+### Server -> Client `sync_complete` event
+```json
+{
+  "type": "sync_complete",
+  "matchId": "demo",
+  "lastSeq": 28,
+  "replayed": 3
+}
+```

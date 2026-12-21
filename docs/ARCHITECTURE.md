@@ -25,10 +25,21 @@ HTTP Request
 4. **Monotonic sequence allocation**: `Match.lastSeq` is atomically incremented per delivery (`allocateNextSeq`) inside a transaction and never resets across demo match cycles.
 5. **Express 5 + ES Modules**: Async handler rejections propagate cleanly to centralized error middleware; `req.validated` stores validated params/query/body cleanly without mutating Express 5's read-only `req.query` getter.
 
+## Stage 2 & 3 Additions
+- **Autonomous Cricket Simulator (`server/src/simulator/`):**
+  - `scoring.js`: Pure cricket rules engine (`formatOvers`, `calculateRunRate`, `normalizeDeliveryOutcome`, `buildScoreboard`, `planNextDelivery`). Authoritative scoreboard reconstructed strictly from persisted `Ball` records.
+  - `generator.js`: Weighted realistic T20 delivery distribution (injectable RNG for tests) + deterministic single-ball commentary.
+  - `matchSimulator.js`: Decoupled `EventEmitter`-based loop with duplicate-timer guard, `inFlight` lock, graceful shutdown, and DB-persisted `LIVE`/`PAUSED` respect.
+- **Atomic Ball Persistence (`server/src/repositories/ball.repository.js`):**
+  - Uses `SELECT ... FOR UPDATE` row-level lock on `Match` inside `prisma.$transaction` to serialize `lastSeq` allocation, cycle/innings/over transitions, `Ball` insertion, and `OverResult` upsert.
+  - Emits to WebSocket hub **only after** commit.
+- **WebSocket Real-Time Engine (`server/src/websocket/`):**
+  - `pubsub.js`: Adapter interface (in-process default, Redis-ready).
+  - `protocol.js`: Canonical `"ball"`, `"sync_complete"`, and `"error"` message builders.
+  - `wsHub.js`: Race-free 10-step catch-up (register room subscriber -> buffer live -> replay DB pages -> drain & deduplicate by `seq` -> switch to live), single JSON serialization per broadcast, per-match room isolation, heartbeat ping/pong, and 1 MB slow-consumer backpressure protection.
+
 ## Planned Stages
-- Stage 2: Autonomous cricket simulator & scoring (`server/src/simulator/`).
-- Stage 3: Native WebSocket hub with race-free replay (`server/src/websocket/`).
 - Stage 4: Over predictions, transactional scoring & leaderboard.
 - Stage 5: Fan chat moderation, AI commentary & grounded Ask the Match (`server/src/ai/`, `server/src/jobs/`).
 - Stage 6: Full responsive React match centre UI.
-- Stage 7: Full QA, 50-client WS load test, and deployment.
+- Stage 7: Full QA and deployment.
