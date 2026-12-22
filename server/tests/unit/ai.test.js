@@ -147,6 +147,27 @@ describe('Grounded Ask the Match & hallucination prevention', () => {
     expect(prevOver.answer).toContain('14 runs');
   });
 
+  it('replies warmly to greetings and handles casual batting/bowling questions with 0 AI calls', async () => {
+    let calls = 0;
+    const ask = createAskMatchService({
+      ...baseDeps,
+      aiProvider: { isConfigured: true, generateText: async () => { calls += 1; return 'no'; } },
+    });
+
+    const greet = await ask.ask({ matchId: 'demo', question: 'hlo' });
+    expect(greet.source).toBe('deterministic');
+    expect(greet.intent).toBe('greeting');
+    expect(greet.answer).toContain('Match Statistician');
+
+    const batting = await ask.ask({ matchId: 'demo', question: 'who is batting?' });
+    expect(batting.answer).toContain('A. Sharma');
+
+    const bowling = await ask.ask({ matchId: 'demo', question: 'who is bowling?' });
+    expect(bowling.answer).toContain('M. Pathirana');
+
+    expect(calls).toBe(0);
+  });
+
   it('refuses unsupported, external, and predictive questions', async () => {
     const ask = createAskMatchService({ ...baseDeps, aiProvider: { isConfigured: false } });
 
