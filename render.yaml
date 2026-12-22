@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: krikbuzz-live-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --include=dev && npx prisma generate && npx prisma migrate deploy && npm run db:seed
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_GROQ_DAILY_LIMIT
+        value: 100
+      - key: AI_GEMINI_DAILY_LIMIT
+        value: 20
+      - key: AI_COMMENTARY_DAILY_LIMIT
+        value: 60
+      - key: AI_ASK_DAILY_LIMIT
+        value: 20
+      - key: AI_MODERATION_DAILY_LIMIT
+        value: 20
+      - key: AI_COMMENTARY_BATCH_SIZE
+        value: 10
+      - key: BALL_RETENTION_DAYS
+        value: 7
+      - key: SIMULATOR_INTERVAL_MS
+        value: 2500
+      - key: SIMULATOR_STALL_THRESHOLD_MS
+        value: 30000
+      - key: SIMULATOR_AUTO_START
+        value: true

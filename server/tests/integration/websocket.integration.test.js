@@ -75,7 +75,7 @@ function closeClient(ws) {
   });
 }
 
-describeIfTestDb('Stage 3 WebSocket real-time hub, race-free replay & 50-client latency', () => {
+describeIfTestDb('WebSocket hub integration: race-free replay & 50-client latency', () => {
   const prisma = createTestPrisma();
   const ballRepository = createBallRepository(prisma);
 

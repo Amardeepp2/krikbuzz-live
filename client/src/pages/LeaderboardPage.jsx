@@ -30,18 +30,18 @@ export function LeaderboardPage() {
     <div className="max-w-3xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-            <Trophy className="h-6 w-6 text-amber-400" aria-hidden="true" />
-            Live Leaderboard
+          <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[#164232] flex items-center gap-2">
+            <Trophy className="h-6 w-6 text-[#a67c2e]" aria-hidden="true" />
+            Honour Board
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Updated automatically in real time after every completed over.
+          <p className="text-xs text-[#5c635e] mt-1">
+            Updated automatically after every completed over.
           </p>
         </div>
         <ConnectionStatus status={socket.status} lastSeq={socket.lastSeq} />
       </div>
 
-      <div className="rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-4 sm:p-6">
+      <div className="pavilion-card rounded-2xl p-4 sm:p-6">
         <LeaderboardPanel
           entries={liveOverride ?? query.data?.leaderboard ?? []}
           isLoading={query.isLoading && !liveOverride}

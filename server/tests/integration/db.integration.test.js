@@ -9,7 +9,7 @@ import { createTestConfig } from '../helpers/inMemoryRepos.js';
 
 const describeIfDb = getTestDatabaseUrl() ? describe : describe.skip;
 
-describeIfDb('Stage 1 PostgreSQL integration tests (separate test DB)', () => {
+describeIfDb('PostgreSQL API integration tests (separate test DB)', () => {
   const prisma = createTestPrisma();
   const userRepository = createUserRepository(prisma);
   const matchRepository = createMatchRepository(prisma);
@@ -39,7 +39,7 @@ describeIfDb('Stage 1 PostgreSQL integration tests (separate test DB)', () => {
   });
 
   it('serves match details and scoreboard from the test database', async () => {
-    const match = await resetTestMatch(prisma, { id: 'demo-stage1-test' });
+    const match = await resetTestMatch(prisma, { id: 'demo-api-test' });
     try {
       const res = await request(app).get(`/api/matches/${match.id}`);
       expect(res.status).toBe(200);

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 
 /**
- * In-memory test doubles used strictly inside unit/contract tests so Stage 1
+ * In-memory test doubles used strictly inside unit/contract tests so
  * API behavior can be verified without requiring a live PostgreSQL instance.
  * Production code ALWAYS uses Prisma repositories backed by PostgreSQL.
  */

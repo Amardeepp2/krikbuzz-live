@@ -2,9 +2,9 @@ import { X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { useToastStore } from '../store/toastStore.js';
 
 const TONES = {
-  success: { cls: 'border-emerald-500/40 bg-[#0d1f1c] text-emerald-100', Icon: CheckCircle2, iconCls: 'text-emerald-400' },
-  error: { cls: 'border-red-500/40 bg-[#231015] text-red-100', Icon: AlertCircle, iconCls: 'text-red-400' },
-  info: { cls: 'border-blue-500/40 bg-[#0e1a32] text-blue-100', Icon: Info, iconCls: 'text-blue-400' },
+  success: { cls: 'border-[#bfd7c9] bg-[#eef5f1] text-[#123326]', Icon: CheckCircle2, iconCls: 'text-[#164232]' },
+  error: { cls: 'border-[#f2c6c6] bg-[#fef2f2] text-[#7f1d1d]', Icon: AlertCircle, iconCls: 'text-[#9b1c1c]' },
+  info: { cls: 'border-[#e2cb97] bg-[#fbf5e8] text-[#5c4314]', Icon: Info, iconCls: 'text-[#a67c2e]' },
 };
 
 export function ToastViewport() {
@@ -25,7 +25,7 @@ export function ToastViewport() {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border p-3 shadow-xl ${cfg.cls}`}
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border p-3 shadow-lg ${cfg.cls}`}
           >
             <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${cfg.iconCls}`} aria-hidden="true" />
             <div className="min-w-0 flex-1 text-xs">

@@ -62,118 +62,120 @@ export function AuthPage({ mode = 'login' }) {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-12">
-      <div className="rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-6 sm:p-8 shadow-xl">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-extrabold text-white">
-            {isSignup ? 'Join Krikbuzz Live' : 'Welcome Back'}
+      <div className="pavilion-card rounded-2xl overflow-hidden">
+        <div className="bg-[#164232] text-white px-6 py-4 text-center border-b-2 border-[#9b1c1c]">
+          <h1 className="font-editorial text-2xl font-bold">
+            {isSignup ? 'Join the Pavilion' : 'Member Sign In'}
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-emerald-100/80">
             {isSignup
-              ? 'Create a free fan account to predict overs and chat live.'
-              : 'Sign in to track your predictions, rank, and chat history.'}
+              ? 'Create a free account to predict overs and join chat.'
+              : 'Sign in to view your predictions, rank, and chat.'}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {isSignup && (
+        <div className="p-6 sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {isSignup && (
+              <div>
+                <label htmlFor="auth-name" className="block text-xs font-semibold text-[#3f4641] mb-1.5">
+                  Display Name
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Aarav"
+                  className="w-full rounded-lg border border-[#d6cebe] bg-white px-3.5 py-2.5 text-sm text-[#1c1f1d] placeholder:text-[#8a8376] focus:border-[#164232]"
+                />
+              </div>
+            )}
+
             <div>
-              <label htmlFor="auth-name" className="block text-xs font-medium text-slate-300 mb-1.5">
-                Display Name
+              <label htmlFor="auth-email" className="block text-xs font-semibold text-[#3f4641] mb-1.5">
+                Email Address
               </label>
               <input
-                id="auth-name"
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Aarav"
-                className="w-full rounded-lg border border-[#243255] bg-[#0a1020] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500"
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="fan@example.com"
+                className="w-full rounded-lg border border-[#d6cebe] bg-white px-3.5 py-2.5 text-sm text-[#1c1f1d] placeholder:text-[#8a8376] focus:border-[#164232]"
               />
             </div>
-          )}
 
-          <div>
-            <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300 mb-1.5">
-              Email Address
-            </label>
-            <input
-              id="auth-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="fan@example.com"
-              className="w-full rounded-lg border border-[#243255] bg-[#0a1020] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500"
-            />
-          </div>
+            <div>
+              <label htmlFor="auth-password" className="block text-xs font-semibold text-[#3f4641] mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+                  className="w-full rounded-lg border border-[#d6cebe] bg-white px-3.5 py-2.5 pr-10 text-sm text-[#1c1f1d] placeholder:text-[#8a8376] focus:border-[#164232]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 right-2 flex items-center px-1.5 text-[#5c635e] hover:text-[#1c1f1d]"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
 
-          <div>
-            <label htmlFor="auth-password" className="block text-xs font-medium text-slate-300 mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="auth-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
-                className="w-full rounded-lg border border-[#243255] bg-[#0a1020] px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-blue-500"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-2 flex items-center px-1.5 text-slate-400 hover:text-white"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+            {localError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[#f2c6c6] bg-[#fef2f2] px-3 py-2 text-xs text-[#7f1d1d]"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
+                {localError}
+              </div>
+            )}
 
-          {localError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+            <button
+              type="submit"
+              disabled={mutation.isPending}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#9b1c1c] py-2.5 text-sm font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50 transition"
             >
-              {localError}
-            </div>
-          )}
+              {isSignup ? <UserPlus className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+              {mutation.isPending
+                ? isSignup
+                  ? 'Creating account...'
+                  : 'Signing in...'
+                : isSignup
+                  ? 'Create Account'
+                  : 'Sign In'}
+            </button>
+          </form>
 
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50 transition"
-          >
-            {isSignup ? <UserPlus className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-            {mutation.isPending
-              ? isSignup
-                ? 'Creating account...'
-                : 'Signing in...'
-              : isSignup
-                ? 'Create Account'
-                : 'Sign In'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-xs text-slate-400">
-          {isSignup ? (
-            <>
-              Already have an account?{' '}
-              <Link to="/login" className="font-semibold text-blue-400 hover:underline">
-                Log in
-              </Link>
-            </>
-          ) : (
-            <>
-              New to Krikbuzz Live?{' '}
-              <Link to="/signup" className="font-semibold text-blue-400 hover:underline">
-                Sign up free
-              </Link>
-            </>
-          )}
-        </p>
+          <p className="mt-6 text-center text-xs text-[#5c635e]">
+            {isSignup ? (
+              <>
+                Already a member?{' '}
+                <Link to="/login" className="font-semibold text-[#164232] hover:underline">
+                  Log in
+                </Link>
+              </>
+            ) : (
+              <>
+                New to Krikbuzz Live?{' '}
+                <Link to="/signup" className="font-semibold text-[#164232] hover:underline">
+                  Sign up free
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   );

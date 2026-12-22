@@ -25,38 +25,38 @@ export function LandingPage() {
   const sb = data?.scoreboard;
 
   return (
-    <div className="space-y-8 py-2 sm:py-6">
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+    <div className="space-y-10 py-3 sm:py-8">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 live-dot" aria-hidden="true" />
-            Always-Live Demo Match Centre
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#f2c6c6] bg-[#fef2f2] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#9b1c1c]">
+            <span className="h-2 w-2 rounded-full bg-[#9b1c1c] live-dot" aria-hidden="true" />
+            Always-Live Match Centre
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Every ball live. <br />
-            <span className="text-blue-400">Predict, chat, and ask the match.</span>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-bold tracking-tight text-[#164232] leading-[1.12]">
+            Every ball recorded.{' '}
+            <span className="text-[#9b1c1c]">Every over contested.</span>
           </h1>
 
-          <p className="max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
-            Real-time cricket scores persisted in PostgreSQL, delivered over WebSockets with race-free replay, over-by-over predictions, moderated fan chat, and strictly grounded match AI.
+          <p className="max-w-xl text-sm sm:text-base text-[#49514c] leading-relaxed">
+            A real-time cricket broadcast centre styled on classic Test heritage — backed by persistent PostgreSQL scoring, race-free WebSocket replay, over predictions, moderated pavilion chat, and strictly grounded match statistics.
           </p>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 pt-1">
             <Link
               to={`/match/${DEFAULT_MATCH_ID}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 transition shadow-sm"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#164232] px-5 py-3 text-sm font-semibold text-white hover:bg-[#103226] transition shadow-sm"
             >
-              <Radio className="h-4 w-4" aria-hidden="true" />
-              Watch Live Match
+              <Radio className="h-4 w-4 text-[#e7cfa0]" aria-hidden="true" />
+              Open Match Centre
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             {!user && (
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#243255] bg-[#0e1526] px-5 py-3 text-sm font-semibold text-slate-100 hover:border-slate-500 transition"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#cfc7b6] bg-white px-5 py-3 text-sm font-semibold text-[#9b1c1c] hover:border-[#9b1c1c] hover:bg-[#fef2f2] transition"
               >
-                Create Free Account
+                Create Member Account
               </Link>
             )}
           </div>
@@ -74,73 +74,82 @@ export function LandingPage() {
           {sb && (
             <Link
               to={`/match/${DEFAULT_MATCH_ID}`}
-              className="block rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-5 hover:border-blue-500/60 transition shadow-xl group"
+              className="block pavilion-card rounded-2xl overflow-hidden hover:border-[#9b1c1c]/60 transition group"
             >
-              <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="bg-[#164232] text-white px-5 py-2.5 flex items-center justify-between gap-2 border-b-2 border-[#9b1c1c]">
                 <LiveBadge paused={sb.status === 'paused'} />
-                <span className="text-xs text-slate-400">
-                  {sb.format} · Innings {sb.innings} · Seq #{sb.lastSeq}
+                <span className="text-[11px] uppercase tracking-[0.12em] text-emerald-100/85 tabular-nums">
+                  {sb.format} · Innings {sb.innings} · #{sb.lastSeq}
                 </span>
               </div>
 
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-300">
-                {sb.name}
-              </p>
+              <div className="p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9b1c1c]">
+                  {sb.name}
+                </p>
 
-              <div className="mt-3 flex items-baseline justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-200">{sb.battingTeam}</p>
-                  <p className="text-4xl font-extrabold text-white tabular-nums mt-0.5">
-                    {sb.runs}/{sb.wickets}
-                    <span className="ml-2 text-base font-semibold text-slate-400">
-                      ({sb.overs} ov)
-                    </span>
-                  </p>
+                <div className="mt-3 flex items-baseline justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[#3f4641]">{sb.battingTeam}</p>
+                    <p className="font-editorial text-4xl font-bold text-[#164232] tabular-nums mt-0.5">
+                      {sb.runs}/{sb.wickets}
+                      <span className="ml-2 font-sans text-base font-medium text-[#5c635e]">
+                        ({sb.overs} ov)
+                      </span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5c635e]">
+                      Run Rate
+                    </p>
+                    <p className="font-editorial text-2xl font-bold text-[#9b1c1c] tabular-nums">
+                      {Number(sb.runRate || 0).toFixed(2)}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-[11px] uppercase text-slate-400">Run Rate</p>
-                  <p className="text-xl font-bold text-emerald-300 tabular-nums">
-                    {Number(sb.runRate || 0).toFixed(2)}
-                  </p>
-                </div>
-              </div>
 
-              <div className="mt-4 pt-4 border-t border-[#1e2a47] flex items-center justify-between text-xs">
-                <span className="text-slate-400">
-                  Striker: <strong className="text-slate-200">{sb.striker?.name || '-'}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1 font-semibold text-blue-400 group-hover:translate-x-0.5 transition">
-                  Open Match Centre
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
+                <div className="seam-rule mt-4 pt-3.5 flex items-center justify-between text-xs">
+                  <span className="text-[#5c635e]">
+                    At crease: <strong className="text-[#1c1f1d]">{sb.striker?.name || '-'}</strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#164232] group-hover:text-[#9b1c1c] group-hover:translate-x-0.5 transition">
+                    Follow Ball-by-Ball
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
               </div>
             </Link>
           )}
         </div>
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Platform features">
+      <section className="seam-rule pt-8 grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Match centre features">
         {[
           {
             icon: Target,
+            accent: 'text-[#9b1c1c] bg-[#fef2f2] border-[#f2c6c6]',
             title: 'Over Predictions',
-            desc: 'Pick 0–5, 6–10, or 11+ runs before each over locks. Score 10 for exact hits and climb the real-time leaderboard.',
+            desc: 'Call 0–5, 6–10, or 11+ runs before each over locks. Earn 10 points for exact picks and climb the Honour Board.',
           },
           {
             icon: MessageSquare,
-            title: 'Live Fan Chat',
-            desc: 'React to boundaries and wickets in real time with rate limits and two-layer abuse moderation.',
+            accent: 'text-[#164232] bg-[#eef5f1] border-[#bfd7c9]',
+            title: 'Pavilion Fan Chat',
+            desc: 'React to boundaries and wickets live with per-user rate limiting and two-layer moderation.',
           },
           {
             icon: Bot,
-            title: 'Grounded Match AI',
-            desc: 'Ask about top scorers, run rate, wickets, or recent overs. Every figure is verified against live database facts.',
+            accent: 'text-[#7a5819] bg-[#fbf5e8] border-[#e2cb97]',
+            title: 'Grounded Statistician',
+            desc: 'Ask about top scorers, run rate, wickets, or recent overs. Every figure is verified from the official scorebook.',
           },
-        ].map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-5 space-y-2">
-            <Icon className="h-5 w-5 text-blue-400" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-white">{title}</h2>
-            <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>
+        ].map(({ icon: Icon, accent, title, desc }) => (
+          <div key={title} className="pavilion-card rounded-2xl p-5 space-y-2.5">
+            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${accent}`}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-editorial text-base font-bold text-[#164232]">{title}</h2>
+            <p className="text-xs text-[#5c635e] leading-relaxed">{desc}</p>
           </div>
         ))}
       </section>

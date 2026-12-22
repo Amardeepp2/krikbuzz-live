@@ -1,55 +1,49 @@
 # Krikbuzz Live — Architecture
 
-## Overview
-Krikbuzz Live is a monorepo containing:
-- `client/`: React 19 + Vite + Tailwind CSS v4 frontend (foundation in Stage 1, full UI in Stage 6).
-- `server/`: Node.js ES modules + Express 5 + Prisma ORM + PostgreSQL backend (foundation, schema, auth, health & match endpoints in Stage 1).
+## System Overview
+Krikbuzz Live is a full-stack monorepo comprising:
+- `client/`: Mobile-first React 19 + Vite + Tailwind CSS v4 application with a Test Cricket editorial aesthetic.
+- `server/`: Node.js ES modules + Express 5 + Prisma ORM + PostgreSQL + native WebSocket (`ws`) backend.
 
-## Stage 1 Layering
-```
+## Request & Data Flow
+```text
 HTTP Request
   -> Helmet, CORS, JSON body limit (100kb), Rate Limiter
   -> Route (express.Router)
   -> Validation Middleware (Zod — strips unknown fields)
-  -> Auth / RBAC Middleware (JWT + live DB lookup)
+  -> Auth / RBAC Middleware (HS256 JWT + live DB lookup)
   -> Controller (thin HTTP mapping)
-  -> Service (business rules, error mapping, serialization)
-  -> Repository (Prisma ORM — parameterized queries only)
+  -> Service (business rules, caching, error mapping, serialization)
+  -> Repository (Prisma ORM — parameterized queries & transactions)
   -> PostgreSQL
 ```
 
-## Key Architectural Decisions
-1. **Dependency-injected `createApp(overrides)`**: Production wires real Prisma repositories and PostgreSQL health checks; unit/contract tests can inject clean in-memory doubles without monkey-patching modules or embedding mock data in production.
-2. **Database-authoritative role enforcement**: Public signup hardcodes `role: 'FAN'` in both Zod validation (stripping unknown fields) and the service layer. On protected routes, `authenticate` loads the user from the DB so revoked accounts or demoted roles take effect immediately.
-3. **Full schema up front**: All core entities (`User`, `Match`, `Ball`, `Prediction`, `OverResult`, `ChatMessage`, `AICommentary`) are defined and migrated in Stage 1 to avoid destructive migrations in Stages 2–5.
-4. **Monotonic sequence allocation**: `Match.lastSeq` is atomically incremented per delivery (`allocateNextSeq`) inside a transaction and never resets across demo match cycles.
-5. **Express 5 + ES Modules**: Async handler rejections propagate cleanly to centralized error middleware; `req.validated` stores validated params/query/body cleanly without mutating Express 5's read-only `req.query` getter.
+## Core Subsystems
 
-## Stage 2 & 3 Additions
-- **Autonomous Cricket Simulator (`server/src/simulator/`):**
-  - `scoring.js`: Pure cricket rules engine (`formatOvers`, `calculateRunRate`, `normalizeDeliveryOutcome`, `buildScoreboard`, `planNextDelivery`). Authoritative scoreboard reconstructed strictly from persisted `Ball` records.
-  - `generator.js`: Weighted realistic T20 delivery distribution (injectable RNG for tests) + deterministic single-ball commentary.
-  - `matchSimulator.js`: Decoupled `EventEmitter`-based loop with duplicate-timer guard, `inFlight` lock, graceful shutdown, and DB-persisted `LIVE`/`PAUSED` respect.
-- **Atomic Ball Persistence (`server/src/repositories/ball.repository.js`):**
-  - Uses `SELECT ... FOR UPDATE` row-level lock on `Match` inside `prisma.$transaction` to serialize `lastSeq` allocation, cycle/innings/over transitions, `Ball` insertion, and `OverResult` upsert.
-  - Emits to WebSocket hub **only after** commit.
-- **WebSocket Real-Time Engine (`server/src/websocket/`):**
-  - `pubsub.js`: Adapter interface (in-process default, Redis-ready).
-  - `protocol.js`: Canonical `"ball"`, `"sync_complete"`, and `"error"` message builders.
-  - `wsHub.js`: Race-free 10-step catch-up (register room subscriber -> buffer live -> replay DB pages -> drain & deduplicate by `seq` -> switch to live), single JSON serialization per broadcast, per-match room isolation, heartbeat ping/pong, and 1 MB slow-consumer backpressure protection.
+### 1. Autonomous Cricket Engine (`server/src/simulator/`)
+- `scoring.js`: Pure cricket rules engine (`formatOvers`, `calculateRunRate`, `normalizeDeliveryOutcome`, `buildScoreboard`, `planNextDelivery`). Authoritative scoreboards are reconstructed strictly from persisted `Ball` records.
+- `generator.js`: Weighted delivery distribution (injectable RNG for deterministic tests) and single-ball factual commentary fallback.
+- `matchSimulator.js`: Decoupled `EventEmitter` loop with duplicate-timer guard, `inFlight` lock, graceful shutdown, and persisted `LIVE`/`PAUSED` state.
 
-## Stage 4 & 5 Additions
-- **Predictions & Leaderboard (`prediction.rules.js`, `prediction.repository.js`, `prediction.service.js`):**
-  - Locking checks performed atomically inside `prisma.$transaction` with `Match` row lock (`FOR UPDATE`).
-  - Unique DB constraint `(userId, matchId, cycleId, innings, over)` prevents concurrent duplicates (`409`).
-  - Idempotent transactional over scoring locks `OverResult` (`FOR UPDATE`) and checks `scoredAt === null` so points can never be awarded twice.
-  - Leaderboard uses a single grouped SQL query (zero N+1) and broadcasts via WebSocket after scoring.
-- **Fan Chat & AI Layer (`server/src/ai/`, `server/src/jobs/commentaryWorker.js`, `chatRateLimit.middleware.js`):**
-  - Sliding-window per-user chat limiter enforces 5 messages / 10 seconds (`429`).
-  - Two-stage moderation runs before persistence/broadcast (`422`).
-  - Async commentary worker runs independently of ball broadcast with RPM headroom reservation and deterministic fallback.
-  - Ask the Match grounds every answer in PostgreSQL facts and blocks hallucinated numeric claims.
+### 2. Atomic Persistence & Low-Egress Caching
+- `ball.repository.js`: Row-locks `Match` (`SELECT ... FOR UPDATE`) inside `prisma.$transaction` to serialize monotonic `lastSeq` allocation, cycle/innings/over transitions, `Ball` insertion, and idempotent `OverResult` upsert. Events emit **only after** commit.
+- `matchCache.js`: Caches active match state & computed scoreboard in memory, updating strictly post-commit to minimize PostgreSQL read egress. PostgreSQL remains authoritative on restart/miss.
+- `retentionJob.js`: Prunes completed-cycle `Ball` rows older than `BALL_RETENTION_DAYS` (default 7 days) and monitors `pg_database_size` against the 500 MB free-tier cap.
 
-## Planned Stages
-- Stage 6: Full responsive React match centre UI.
-- Stage 7: Full QA and deployment.
+### 3. Real-Time WebSocket Engine (`server/src/websocket/`)
+- `pubsub.js`: Pluggable pub/sub adapter interface (in-process default; swap-in Redis Pub/Sub for multi-instance fan-out).
+- `protocol.js`: Canonical builders for `ball`, `sync_complete`, and `error` messages.
+- `wsHub.js`: Race-free catch-up (register subscriber in match room before DB query → buffer live events → replay paginated DB rows `seq > since` → drain & deduplicate by `seq` → switch to live), single JSON serialization per broadcast, per-match room isolation, ping/pong heartbeat, and 1 MB slow-client backpressure eviction.
+
+### 4. Predictions, Chat & Grounded AI
+- `prediction.repository.js` / `prediction.service.js`: Transactional locking on `Match`, unique `(userId, matchId, cycleId, innings, over)` constraint (`409` on duplicates/late submissions), idempotent `OverResult` scoring (`FOR UPDATE` + `scoredAt` guard), single-query leaderboard aggregation, and WS `leaderboard` broadcast.
+- `chatRateLimit.middleware.js`: Per-user rolling sliding window (`5 messages / 10s`, runs before moderation so spam cannot exhaust AI quota).
+- `ai/provider.js` & `ai/rateLimiter.js`: Groq (100/day primary) → Gemini (20/day failover) adapter with reasoning-token headroom, hard `AbortSignal.timeout`, RPM throttling, HTTP `429` cooldown, and PostgreSQL-persisted daily quotas (`AiDailyUsage`).
+- `jobs/commentaryWorker.js`: Immediately stores deterministic `FALLBACK` commentary; batches 10 deliveries per AI call **only while WS clients are connected**.
+- `ai/moderation.js`: Local deterministic abuse/threat/spam checks first; optional LLM layer only for passing messages.
+- `ai/askMatch.js`: Resolves common stats questions deterministically from verified DB/cached facts (0 AI calls); routes broader match questions through grounded AI with strict numeric-claim validation (`validateNumericClaims`).
+
+## Key Design Principles
+1. **Dependency-injected `createApp(overrides)`**: Production wires real Prisma repositories and PostgreSQL health checks; unit/contract tests inject test doubles cleanly with zero mock data in production code.
+2. **Database-authoritative auth & RBAC**: Public signup strips unknown fields and hardcodes `role: 'FAN'`. Protected routes re-read the user from the DB so role changes or revoked accounts apply immediately.
+3. **Express 5 + ES Modules**: Async rejections propagate directly to centralized error middleware; validated payloads live on `req.validated`.

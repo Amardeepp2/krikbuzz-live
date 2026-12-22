@@ -35,7 +35,7 @@ export function createMatchRouter({
     matchController.simulate,
   );
 
-  // Stage 4: Predictions & Leaderboard
+  // Predictions & Leaderboard
   router.post(
     '/:id/predictions',
     authenticate,
@@ -54,7 +54,7 @@ export function createMatchRouter({
     predictionController.leaderboard,
   );
 
-  // Stage 5: Fan Chat & Grounded Ask the Match
+  // Fan Chat & Grounded Ask the Match
   router.get(
     '/:id/chat',
     validate(listChatMessagesSchema),

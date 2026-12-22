@@ -62,8 +62,8 @@ export function ChatPanel({ matchId, messages, isLoading, isError, error, onRetr
         {!isLoading && !isError && messages.length === 0 && (
           <EmptyState
             icon={MessageSquare}
-            title="Start the fan chat"
-            description="Share your reaction to the match. Keep it fun and respectful."
+            title="Start the Pavilion Chat"
+            description="Share your thoughts on the match. Keep it lively and respectful."
           />
         )}
         {!isLoading && !isError && messages.map((msg) => {
@@ -73,20 +73,20 @@ export function ChatPanel({ matchId, messages, isLoading, isError, error, onRetr
               key={msg.id}
               className={`rounded-xl border px-3 py-2 text-xs ${
                 isMe
-                  ? 'border-blue-500/40 bg-blue-500/15 ml-6'
-                  : 'border-[#1e2a47] bg-[#0a1020] mr-6'
+                  ? 'border-[#bfd7c9] bg-[#eef5f1] ml-6'
+                  : 'border-[#e3ddd0] bg-[#fcfbf8] mr-6'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-0.5">
-                <span className="font-semibold text-blue-200 truncate">
+                <span className="font-bold text-[#164232] truncate">
                   {msg.userName}
-                  {isMe && <span className="ml-1 text-[10px] text-slate-400">(You)</span>}
+                  {isMe && <span className="ml-1 text-[10px] font-medium text-[#5c635e]">(You)</span>}
                 </span>
-                <span className="text-[10px] text-slate-500 tabular-nums shrink-0">
+                <span className="text-[10px] text-[#787f7a] tabular-nums shrink-0">
                   {formatTime(msg.createdAt)}
                 </span>
               </div>
-              <p className="text-slate-100 break-words leading-relaxed">{msg.text}</p>
+              <p className="text-[#1c1f1d] break-words leading-relaxed">{msg.text}</p>
             </div>
           );
         })}
@@ -98,8 +98,8 @@ export function ChatPanel({ matchId, messages, isLoading, isError, error, onRetr
           role="alert"
           className={`mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
             inlineFeedback.tone === 'moderation'
-              ? 'border-red-500/40 bg-red-500/10 text-red-200'
-              : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+              ? 'border-[#f2c6c6] bg-[#fef2f2] text-[#7f1d1d]'
+              : 'border-[#e2cb97] bg-[#fbf5e8] text-[#5c4314]'
           }`}
         >
           {inlineFeedback.tone === 'moderation' ? (
@@ -125,13 +125,13 @@ export function ChatPanel({ matchId, messages, isLoading, isError, error, onRetr
               setText(e.target.value);
               if (inlineFeedback) setInlineFeedback(null);
             }}
-            placeholder="Say something about the match..."
-            className="flex-1 min-w-0 rounded-lg border border-[#243255] bg-[#0a1020] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-blue-500"
+            placeholder="Share a reaction from the stands..."
+            className="flex-1 min-w-0 rounded-lg border border-[#d6cebe] bg-white px-3 py-2 text-xs text-[#1c1f1d] placeholder:text-[#8a8376] focus:border-[#164232]"
           />
           <button
             type="submit"
             disabled={!text.trim() || mutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50 transition shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#164232] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#103226] disabled:opacity-50 transition shrink-0"
             aria-label="Send message"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -139,8 +139,8 @@ export function ChatPanel({ matchId, messages, isLoading, isError, error, onRetr
           </button>
         </form>
       ) : (
-        <div className="mt-3 rounded-lg border border-[#1e2a47] bg-[#0a1020] p-3 text-center text-xs text-slate-400">
-          <Link to="/login" className="font-semibold text-blue-400 hover:underline">
+        <div className="mt-3 rounded-lg border border-[#e3ddd0] bg-[#f8f6f1] p-3 text-center text-xs text-[#5c635e]">
+          <Link to="/login" className="font-semibold text-[#9b1c1c] hover:underline">
             Log in
           </Link>{' '}
           to join the live fan chat.

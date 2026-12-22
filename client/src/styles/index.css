@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --kb-bg: #070b16;
-  --kb-surface: #0e1526;
-  --kb-surface-elevated: #141e36;
-  --kb-border: #1e2a47;
-  --kb-accent: #3b82f6;
-  --kb-accent-hover: #2563eb;
-  --kb-live: #10b981;
-  --kb-danger: #ef4444;
-  --kb-warning: #f59e0b;
-  --kb-text: #f8fafc;
-  --kb-muted: #94a3b8;
+  color-scheme: light;
+  --kb-canvas: #f8f6f1;
+  --kb-surface: #ffffff;
+  --kb-surface-soft: #f2eee6;
+  --kb-border: #e3ddd0;
+  --kb-border-strong: #cfc7b6;
+  --kb-crimson: #9b1c1c;
+  --kb-crimson-dark: #7f1d1d;
+  --kb-crimson-soft: #fef2f2;
+  --kb-pavilion: #164232;
+  --kb-pavilion-soft: #eef5f1;
+  --kb-brass: #a67c2e;
+  --kb-brass-soft: #fbf5e8;
+  --kb-ink: #1c1f1d;
+  --kb-muted: #5c635e;
 }
 
 html {
@@ -20,26 +23,49 @@ html {
 }
 
 body {
-  background-color: var(--kb-bg);
-  color: var(--kb-text);
+  background-color: var(--kb-canvas);
+  background-image: linear-gradient(
+    90deg,
+    rgba(22, 66, 50, 0.025) 0%,
+    rgba(22, 66, 50, 0.025) 50%,
+    transparent 50%,
+    transparent 100%
+  );
+  background-size: 96px 100%;
+  color: var(--kb-ink);
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
 }
 
-/* Crisp tabular numerals for live scores, overs, run rates, and timestamps */
+.font-editorial {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Consistent accessible focus outlines for keyboard navigation */
+/* Subtle stitched red leather seam divider */
+.seam-rule {
+  border-top: 1px dashed rgba(155, 28, 28, 0.35);
+}
+
+/* Classic pavilion card */
+.pavilion-card {
+  background-color: var(--kb-surface);
+  border: 1px solid var(--kb-border);
+  box-shadow: 0 1px 2px rgba(22, 66, 50, 0.04), 0 6px 18px -12px rgba(22, 66, 50, 0.12);
+}
+
+/* Accessible focus rings */
 :focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--kb-crimson);
   outline-offset: 2px;
 }
 
 @keyframes subtle-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 0.45; transform: scale(0.9); }
 }
 
 .live-dot {
@@ -49,7 +75,7 @@ body {
 @keyframes ball-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-5px);
   }
   to {
     opacity: 1;
@@ -68,7 +94,6 @@ body {
   }
 }
 
-/* Subtle dark scrollbars inside chat/commentary panes */
 .kb-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -77,9 +102,9 @@ body {
   background: transparent;
 }
 .kb-scroll::-webkit-scrollbar-thumb {
-  background: #253356;
+  background: #cfc7b6;
   border-radius: 9999px;
 }
 .kb-scroll::-webkit-scrollbar-thumb:hover {
-  background: #334778;
+  background: #b5aa95;
 }

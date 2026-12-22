@@ -56,7 +56,6 @@ export function MatchCentrePage() {
     queryFn: () => matchApi.getLeaderboard(matchId),
   });
 
-  // Seed initial ball list from authoritative scoreboard's recent deliveries (no fake data)
   useEffect(() => {
     const initial = scoreboardQuery.data?.scoreboard?.recentDeliveries;
     if (!initial || initial.length === 0) return;
@@ -87,21 +86,20 @@ export function MatchCentrePage() {
     (ball) => {
       setBalls((prev) => {
         if (prev.some((b) => b.seq === ball.seq)) {
-          return prev; // Deduplicate strictly by seq
+          return prev;
         }
         return [ball, ...prev].sort((a, b) => b.seq - a.seq).slice(0, 60);
       });
 
       if (ball.wicket) {
         pushToast({
-          tone: 'info',
+          tone: 'error',
           title: `WICKET! ${ball.batter}`,
           message: ball.commentary || 'Wicket fallen!',
           durationMs: 3500,
         });
       }
 
-      // Refresh authoritative server-cached scoreboard immediately
       void queryClient.invalidateQueries({ queryKey: ['scoreboard', matchId] });
     },
     [matchId, pushToast, queryClient],
@@ -196,7 +194,6 @@ export function MatchCentrePage() {
 
   return (
     <div className="space-y-5">
-      {/* Live Scoreboard */}
       {scoreboardQuery.isLoading && <ScoreboardSkeleton />}
       {scoreboardQuery.isError && (
         <ErrorState
@@ -216,7 +213,7 @@ export function MatchCentrePage() {
       {/* Mobile tab strip */}
       <div className="lg:hidden">
         <div
-          className="flex gap-1 overflow-x-auto kb-scroll rounded-xl border border-[#1e2a47] bg-[#0e1526] p-1"
+          className="flex gap-1 overflow-x-auto kb-scroll rounded-xl border border-[#e3ddd0] bg-white p-1 shadow-xs"
           role="tablist"
           aria-label="Match centre sections"
         >
@@ -230,7 +227,7 @@ export function MatchCentrePage() {
                 aria-selected={active}
                 onClick={() => setMobileTab(tabId)}
                 className={`flex-1 min-w-[66px] inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
-                  active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  active ? 'bg-[#164232] text-white' : 'text-[#5c635e] hover:text-[#164232]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -240,32 +237,32 @@ export function MatchCentrePage() {
           })}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-4" role="tabpanel">
+        <div className="mt-4 pavilion-card rounded-2xl p-4" role="tabpanel">
           {renderPanel(mobileTab)}
         </div>
       </div>
 
-      {/* Desktop split layout: Ball feed + Interactive panel */}
+      {/* Desktop split layout */}
       <div className="hidden lg:grid lg:grid-cols-12 gap-5 items-start">
         <section
-          className="lg:col-span-7 rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-5"
+          className="lg:col-span-7 pavilion-card rounded-2xl p-5"
           aria-label="Ball-by-ball commentary feed"
         >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-200 flex items-center gap-2">
-              <Radio className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <div className="flex items-center justify-between mb-4 pb-3 seam-rule border-t-0 border-b border-dashed border-[#9b1c1c]/30">
+            <h2 className="font-editorial text-base font-bold text-[#164232] flex items-center gap-2">
+              <Radio className="h-4 w-4 text-[#9b1c1c]" aria-hidden="true" />
               Ball-by-Ball Commentary
             </h2>
-            <span className="text-xs text-slate-500 tabular-nums">{balls.length} recent balls</span>
+            <span className="text-xs text-[#5c635e] tabular-nums">{balls.length} recent deliveries</span>
           </div>
           <div className="max-h-[560px] overflow-y-auto kb-scroll pr-1">
             <BallFeed balls={balls} isLoading={scoreboardQuery.isLoading} />
           </div>
         </section>
 
-        <section className="lg:col-span-5 rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-4">
+        <section className="lg:col-span-5 pavilion-card rounded-2xl p-4">
           <div
-            className="grid grid-cols-5 gap-1 rounded-xl border border-[#1e2a47] bg-[#0a1020] p-1 mb-4"
+            className="grid grid-cols-5 gap-1 rounded-xl border border-[#e3ddd0] bg-[#f8f6f1] p-1 mb-4"
             role="tablist"
             aria-label="Interactive match tools"
           >
@@ -279,7 +276,7 @@ export function MatchCentrePage() {
                   aria-selected={active}
                   onClick={() => setDesktopTab(tabId)}
                   className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-lg py-2 text-[11px] font-semibold transition ${
-                    active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                    active ? 'bg-[#164232] text-white shadow-xs' : 'text-[#5c635e] hover:text-[#164232]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />

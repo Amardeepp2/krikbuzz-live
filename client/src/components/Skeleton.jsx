@@ -1,7 +1,7 @@
 export function SkeletonBlock({ className = '' }) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-slate-800/70 ${className}`}
+      className={`animate-pulse rounded-lg bg-[#e9e3d7] ${className}`}
       aria-hidden="true"
     />
   );
@@ -9,7 +9,7 @@ export function SkeletonBlock({ className = '' }) {
 
 export function ScoreboardSkeleton() {
   return (
-    <div className="rounded-2xl border border-[#1e2a47] bg-[#0e1526] p-5 space-y-4" aria-busy="true" aria-label="Loading scoreboard">
+    <div className="pavilion-card rounded-2xl p-5 space-y-4" aria-busy="true" aria-label="Loading scoreboard">
       <div className="flex justify-between items-center">
         <SkeletonBlock className="h-5 w-44" />
         <SkeletonBlock className="h-6 w-20 rounded-full" />

@@ -1,20 +1,20 @@
 import { getBallChip } from '../utils/format.js';
 
 const TONE_CLASSES = {
-  wicket: 'bg-red-500/20 text-red-300 border-red-500/50',
-  six: 'bg-violet-500/25 text-violet-200 border-violet-400/50',
-  four: 'bg-blue-500/25 text-blue-200 border-blue-400/50',
-  extra: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
-  run: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30',
-  dot: 'bg-slate-800/90 text-slate-300 border-slate-700',
-  neutral: 'bg-slate-800 text-slate-400 border-slate-700',
+  wicket: 'bg-[#9b1c1c] text-white border-[#7f1d1d] shadow-xs',
+  six: 'bg-[#a67c2e] text-white border-[#8b6621] shadow-xs',
+  four: 'bg-[#164232] text-white border-[#103226] shadow-xs',
+  extra: 'bg-[#fbf5e8] text-[#7a5819] border-[#e2cb97]',
+  run: 'bg-[#eef5f1] text-[#164232] border-[#bfd7c9]',
+  dot: 'bg-[#f2eee6] text-[#5c635e] border-[#dcd5c6]',
+  neutral: 'bg-[#f2eee6] text-[#5c635e] border-[#dcd5c6]',
 };
 
 export function BallBadge({ ball, size = 'md' }) {
   const { label, tone } = getBallChip(ball);
   const dims =
     size === 'sm'
-      ? 'h-7 min-w-7 px-1.5 text-xs'
+      ? 'h-7 min-w-7 px-1.5 text-[11px]'
       : size === 'lg'
         ? 'h-10 min-w-10 px-2.5 text-sm'
         : 'h-8 min-w-8 px-2 text-xs';

@@ -11,7 +11,7 @@ import { createTestConfig } from '../helpers/inMemoryRepos.js';
 
 const describeIfTestDb = getTestDatabaseUrl() ? describe : describe.skip;
 
-describeIfTestDb('Stage 4 PostgreSQL integration: predictions, locking, concurrency & scoring', () => {
+describeIfTestDb('Predictions PostgreSQL integration: locking, concurrency & scoring', () => {
   const prisma = createTestPrisma();
   const userRepository = createUserRepository(prisma);
   const matchRepository = createMatchRepository(prisma);

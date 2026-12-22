@@ -7,7 +7,7 @@ import { createTestPrisma, getTestDatabaseUrl, resetTestMatch } from '../helpers
 
 const describeIfTestDb = getTestDatabaseUrl() ? describe : describe.skip;
 
-describeIfTestDb('Stage 2 PostgreSQL integration: scoring, persistence & monotonic sequences', () => {
+describeIfTestDb('Simulator PostgreSQL integration: scoring, persistence & monotonic sequences', () => {
   const prisma = createTestPrisma();
   const ballRepository = createBallRepository(prisma);
   const matchRepository = createMatchRepository(prisma);
