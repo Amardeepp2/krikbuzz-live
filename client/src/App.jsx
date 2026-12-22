@@ -1,54 +1,66 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { Link, Route, Routes } from 'react-router-dom';
+import { AppLayout } from './layouts/AppLayout.jsx';
+import { LandingPage } from './pages/LandingPage.jsx';
+import { AuthPage } from './pages/AuthPage.jsx';
+import { MatchCentrePage } from './pages/MatchCentrePage.jsx';
+import { LeaderboardPage } from './pages/LeaderboardPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
+import { AdminPage } from './pages/AdminPage.jsx';
+import { authApi } from './services/endpoints.js';
+import { useAuthStore } from './store/authStore.js';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
-
-async function fetchHealth() {
-  const res = await fetch(`${API_BASE}/health`);
-  const data = await res.json();
-  return { ok: res.ok, status: res.status, data };
+function NotFoundPage() {
+  return (
+    <div className="py-16 text-center space-y-3">
+      <h1 className="text-3xl font-extrabold text-white">404</h1>
+      <p className="text-sm text-slate-400">That page doesn’t exist.</p>
+      <Link
+        to="/"
+        className="inline-block rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition"
+      >
+        Back to Home
+      </Link>
+    </div>
+  );
 }
 
 export default function App() {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-  });
+  const { token, setUser, logout, markHydrated } = useAuthStore();
+
+  // Verify persisted session token against real backend on startup
+  useEffect(() => {
+    if (!token) {
+      markHydrated();
+      return;
+    }
+    let active = true;
+    authApi
+      .me(token)
+      .then((res) => {
+        if (active && res?.user) setUser(res.user);
+      })
+      .catch(() => {
+        if (active) logout();
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, setUser, logout, markHydrated]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#11182c] p-8 shadow-xl">
-        <div className="flex items-center gap-3 mb-4">
-          <span className="h-3 w-3 rounded-full bg-emerald-500" aria-hidden="true" />
-          <h1 className="text-2xl font-bold tracking-tight">Krikbuzz Live</h1>
-        </div>
-        <p className="text-slate-300 mb-6">
-          Stage 1 project foundation is ready. Full live match centre UI arrives in Stage 6.
-        </p>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm">
-          <div className="font-semibold text-slate-200 mb-2">Backend Health</div>
-          {isLoading && <p className="text-slate-400">Checking API status...</p>}
-          {isError && (
-            <p className="text-amber-400">
-              API server is not reachable. Start the backend and ensure PostgreSQL is configured.
-            </p>
-          )}
-          {data && (
-            <dl className="space-y-1 text-slate-300">
-              <div className="flex justify-between">
-                <dt>Status</dt>
-                <dd className={data.ok ? 'text-emerald-400' : 'text-amber-400'}>
-                  {data.data.status}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Database</dt>
-                <dd>{data.data.database}</dd>
-              </div>
-            </dl>
-          )}
-        </div>
-      </section>
-    </main>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<AuthPage mode="login" />} />
+        <Route path="/signup" element={<AuthPage mode="signup" />} />
+        <Route path="/match" element={<MatchCentrePage />} />
+        <Route path="/match/:id" element={<MatchCentrePage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

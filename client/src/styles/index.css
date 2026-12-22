@@ -2,16 +2,84 @@
 
 :root {
   color-scheme: dark;
-  --kb-bg: #0a0f1e;
-  --kb-surface: #11182c;
-  --kb-accent: #2f80ed;
-  --kb-live: #22c55e;
+  --kb-bg: #070b16;
+  --kb-surface: #0e1526;
+  --kb-surface-elevated: #141e36;
+  --kb-border: #1e2a47;
+  --kb-accent: #3b82f6;
+  --kb-accent-hover: #2563eb;
+  --kb-live: #10b981;
+  --kb-danger: #ef4444;
+  --kb-warning: #f59e0b;
   --kb-text: #f8fafc;
   --kb-muted: #94a3b8;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background-color: var(--kb-bg);
   color: var(--kb-text);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+/* Crisp tabular numerals for live scores, overs, run rates, and timestamps */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent accessible focus outlines for keyboard navigation */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+@keyframes subtle-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.92); }
+}
+
+.live-dot {
+  animation: subtle-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes ball-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ball-in {
+  animation: ball-in 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .animate-ball-in {
+    animation: none;
+  }
+}
+
+/* Subtle dark scrollbars inside chat/commentary panes */
+.kb-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.kb-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kb-scroll::-webkit-scrollbar-thumb {
+  background: #253356;
+  border-radius: 9999px;
+}
+.kb-scroll::-webkit-scrollbar-thumb:hover {
+  background: #334778;
 }
