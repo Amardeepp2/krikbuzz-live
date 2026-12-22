@@ -1,6 +1,12 @@
 # Krikbuzz Live
 
-Production-quality real-time cricket match centre with autonomous ball simulation, race-free WebSocket replay, over predictions, live leaderboard, moderated fan chat, grounded AI Q&A, and free-tier operational safeguards.
+Production-quality real-time cricket match centre with autonomous ball simulation, race-free WebSocket replay, over predictions, live Honour Board, moderated fan chat, grounded AI Q&A, and free-tier operational safeguards.
+
+## Live Demo
+- **Web App (Vercel):** https://krikbuzz-live-ivory.vercel.app/
+- **Live Match Centre:** https://krikbuzz-live-ivory.vercel.app/match/demo
+- **API Health (Render):** https://krikbuzz-live-5gi2.onrender.com/api/health
+- **WebSocket:** `wss://krikbuzz-live-5gi2.onrender.com/ws?matchId=demo`
 
 ---
 
