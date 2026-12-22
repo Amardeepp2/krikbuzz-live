@@ -165,7 +165,39 @@ describe('Grounded Ask the Match & hallucination prevention', () => {
     const bowling = await ask.ask({ matchId: 'demo', question: 'who is bowling?' });
     expect(bowling.answer).toContain('M. Pathirana');
 
+    const thanks = await ask.ask({ matchId: 'demo', question: 'thanks' });
+    expect(thanks.intent).toBe('greeting');
+
+    const happening = await ask.ask({ matchId: 'demo', question: "what's happening?" });
+    expect(happening.intent).toBe('current_score');
+    expect(happening.answer).toContain('14/1');
+
     expect(calls).toBe(0);
+  });
+
+  it('routes creative match questions to grounded AI with full batting/bowling cards while refusing off-topic traps', async () => {
+    let seenFacts = null;
+    const ask = createAskMatchService({
+      ...baseDeps,
+      aiProvider: {
+        isConfigured: true,
+        generateText: async ({ userPrompt }) => {
+          seenFacts = userPrompt;
+          return 'R. Verma was bowled after scoring 0 runs.';
+        },
+      },
+    });
+
+    const creative = await ask.ask({ matchId: 'demo', question: 'who got out?' });
+    expect(creative.source).toBe('llm_verified');
+    expect(seenFacts).toContain('battingCard');
+    expect(seenFacts).toContain('bowlingCard');
+
+    for (const trap of ['Tell me a joke', 'Write Python code', 'Who won the 2011 World Cup?']) {
+      const refused = await ask.ask({ matchId: 'demo', question: trap });
+      expect(refused.source).toBe('refusal');
+      expect(refused.answer).toBe(REFUSAL_MESSAGE);
+    }
   });
 
   it('refuses unsupported, external, and predictive questions', async () => {

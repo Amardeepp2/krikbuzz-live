@@ -31,13 +31,14 @@ const COMMON_INTENTS = new Set([
 export function detectQuestionIntent(question) {
   const q = String(question || '').trim().toLowerCase();
 
-  // Friendly greeting / help (0 AI calls)
-  if (/^(hi+|hlo+|hello+|hey+|helo+|yo+|hola|namaste|sup|good (morning|afternoon|evening)|help|what can you do)\W*$/.test(q)) {
+  // Friendly greeting / thanks / identity / help (0 AI calls)
+  if (/^(hi+|hlo+|hello+|hey+|helo+|yo+|hola|namaste|sup|good (morning|afternoon|evening)|help|what can you do|who are you|thanks?|thank you)\W*$/.test(q)) {
     return 'greeting';
   }
 
+  // Strictly refuse external, future, speculative, or unrelated non-cricket prompts (0 AI calls)
   if (
-    /\b(weather|rain|forecast|injury|injured|salary|contract|net worth|ipl|world cup|history|record|career|who will win|predict|next season|coach|umpire name|pitch report|married|age|height|birth)\b/.test(
+    /\b(weather|rain|forecast|injury|injured|salary|contract|net worth|ipl|world cup|history|record|career|who will win|predict|next season|coach|umpire name|pitch report|married|age|height|birth|joke|poem|story|python|javascript|code|recipe|movie|politics|president|stock|crypto|bitcoin|homework|essay)\b/.test(
       q,
     )
   ) {
@@ -53,7 +54,7 @@ export function detectQuestionIntent(question) {
   if (/\b(previous over|last over|runs in the last over|runs were scored in the previous over)\b/.test(q)) {
     return 'previous_over';
   }
-  if (/\b(previous delivery|last ball|last delivery|what happened)\b/.test(q)) {
+  if (/\b(previous delivery|last ball|last delivery|what happened on the last|latest ball)\b/.test(q)) {
     return 'last_delivery';
   }
   if (/\b(how many runs.*required|runs needed|target|need to win|required to win|chase|chasing)\b/.test(q)) {
@@ -68,19 +69,19 @@ export function detectQuestionIntent(question) {
   if (/\b(run rate|crr|scoring rate)\b/.test(q)) {
     return 'run_rate';
   }
-  if (/\b(how many wickets|wickets have fallen|wickets down|wickets)\b/.test(q)) {
+  if (/\b(how many wickets|wickets have fallen|wickets down|^wickets\W*$)\b/.test(q)) {
     return 'wickets';
   }
   if (/\b(how many overs|overs completed|overs bowled|what over)\b/.test(q)) {
     return 'overs';
   }
-  if (/\b(current score|what is the score|score right now|live score|match score|^score\W*$|score\?|how is the match|what'?s the score)\b/.test(q)) {
+  if (/\b(current score|what is the score|score right now|live score|match score|^score\W*$|score\?|how is the match|what'?s the score|what'?s happening|whats happening|match status|match update)\b/.test(q)) {
     return 'current_score';
   }
 
-  // Allow broader match-centric analytical questions to use the daily-capped AI fallback.
+  // Broader match-scoped questions (including stats, players, boundaries, dismissals) -> grounded AI (capped)
   if (
-    /\b(summary|summarize|overview|match|partnership|economy|boundary|boundaries|four|fours|six|sixes|extra|extras|batter|batters|batsman|batsmen|bowler|bowlers|compare|innings|momentum|strike rate|batting|bowling|runs|playing|team|teams)\b/.test(
+    /\b(summary|summarize|recap|overview|match|game|partnership|economy|boundary|boundaries|four|fours|six|sixes|extra|extras|wide|wides|noball|no ball|bye|legbye|dot|batter|batters|batsman|batsmen|bowler|bowlers|compare|innings|momentum|strike rate|batting|bowling|runs?|playing|team|teams|out|dismissed|wickets?|best|worst|lead|ahead|behind|score|stats?|doing|played|performing|mumbai|chennai|mavericks|challengers)\b/.test(
       q,
     )
   ) {
@@ -131,6 +132,25 @@ export function buildVerifiedMatchFacts(match, cycleBalls) {
     bowler: board.bowler,
     topScorer,
     topBowler,
+    battingCard: allBatters.map((b) => ({
+      name: b.name,
+      runs: b.runs,
+      balls: b.balls,
+      fours: b.fours,
+      sixes: b.sixes,
+      strikeRate: b.strikeRate,
+      out: b.out,
+      dismissal: b.dismissal,
+    })),
+    bowlingCard: allBowlers.map((bw) => ({
+      name: bw.name,
+      overs: bw.overs,
+      runs: bw.runs,
+      wickets: bw.wickets,
+      wides: bw.wides,
+      noBalls: bw.noBalls,
+      economy: bw.economy,
+    })),
     previousOver,
     lastDelivery,
     totalDeliveriesInCycle: cycleBalls.length,
