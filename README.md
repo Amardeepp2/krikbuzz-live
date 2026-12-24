@@ -185,23 +185,91 @@ npm.cmd run build
 
 ---
 
+## Test Logins
+
+No passwords or secrets are hardcoded in the repository.
+
+- **Fan account (self-service):** Register any account at `/signup` or `POST /api/auth/signup` (always creates `role: "fan"` — client-supplied roles are ignored).
+- **Admin account (env-seeded):** Created idempotently by `npm.cmd run db:seed` using `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from your local `.env` / Render environment variables. Never commit credentials.
+
+---
+
+## Required Endpoints & Tools (Exact Names)
+
+| Endpoint / Protocol | Auth | Purpose |
+| --- | --- | --- |
+| `GET /api/health` | Public | DB connectivity, `dbSizeMb`, daily `aiQuota`, and simulator `lastSeq` stall detection (`503` if DB down or live simulator stalled) |
+| `POST /api/auth/signup` | Public | Create `fan` account, returns `{ token, user }` |
+| `POST /api/auth/login` | Public | Authenticate user, returns `{ token, user }` |
+| `GET /api/auth/me` | Bearer | Verify JWT & return live DB user |
+| `GET /api/matches` | Public | List matches |
+| `GET /api/matches/:id` | Public | Match metadata + `totalBalls` + `latestBall` |
+| `GET /api/matches/:id/scoreboard` | Public | Authoritative cached/DB scoreboard |
+| `GET /api/matches/:id/balls?since=&limit=` | Public | Ordered replay of balls with `seq > since` |
+| `POST /api/matches/:id/simulate` | Admin | Start / pause / resume simulator (`{ action }`) |
+| `POST /api/matches/:id/predictions` | Bearer | Submit locked over prediction (`0-5`, `6-10`, `11+`) |
+| `GET /api/matches/:id/predictions/me` | Bearer | User standing & prediction history |
+| `GET /api/matches/:id/leaderboard` | Public | Honour Board rankings (also pushed via WS) |
+| `GET /api/matches/:id/chat` | Public | Paginated approved chat history |
+| `POST /api/matches/:id/chat` | Bearer | Post message (`429` after 5/10s, `422` on moderation reject) |
+| `POST /api/matches/:id/ask` | Public | Grounded Ask the Match assistant |
+| `ws://<host>/ws?matchId=demo&since=` | Public | Live `ball`, `sync_complete`, `commentary`, `chat`, `leaderboard` stream |
+
+**Stack & tools:** React 19, Vite 6, Tailwind CSS v4, React Router, TanStack Query, Zustand, Lucide React, Node.js (ES modules), Express 5, `ws`, Prisma ORM, PostgreSQL (Supabase), Zod, bcrypt, jsonwebtoken, Helmet, Vitest, Supertest, Groq API, Gemini API, Vercel, Render, UptimeRobot.
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Auth (`signup`, `login`, `me`, RBAC) | **Implemented & Verified** | Unit + DB integration + live Render QA |
+| Autonomous ball simulator & legal-ball scoring | **Implemented & Verified** | Runs every `2500ms`; monotonic `lastSeq` never resets |
+| Persistent match cache & 7-day retention | **Implemented & Verified** | `matchCache.js` + `retentionJob.js` (`500 MB` guard) |
+| WebSocket hub & race-free `since=` replay | **Implemented & Verified** | 50 simultaneous clients (`0` missed, `0` duplicates) |
+| Predictions, locking, idempotent scoring & leaderboard | **Implemented & Verified** | Concurrency & double-scoring tests passed |
+| Fan chat, 5/10s rate limit & two-layer moderation | **Implemented & Verified** | `422` rejects without persisting/broadcasting; `429` on 6th |
+| Async batched AI commentary (×10, clients connected) | **Implemented & Verified** | Immediate `FALLBACK` row; live Groq `200` |
+| Grounded Ask the Match (DB fast-path + AI fallback) | **Implemented & Verified** | Greetings, 12 stats intents (0 AI calls), numeric guard, off-topic refusal |
+| Crash/restart recovery & AI-keys-removed resilience | **Implemented & Verified** | `qa-restart-no-ai.mjs` (`seq 1..6` contiguous) |
+| Mobile-first Test Cricket React UI (all pages) | **Implemented & Live** | Vercel SPA routing (`client/vercel.json`) verified `200` |
+| UptimeRobot monitor email alert | **Manual Setup Pending** | Configure 5-min HTTP check on `/api/health` |
+| Bonus features (PWA, Web Push, voice, AI innings summary) | **Not Started** | Deferred until after core evaluation |
+
+---
+
+## AI Usage Log
+
+Daily quotas are persisted in PostgreSQL (`AiDailyUsage`) keyed by UTC date + provider + feature. Recorded live observations (keys never printed):
+
+| Date (UTC) | Environment | Provider / Feature | Result | Recorded Usage |
+| --- | --- | --- | --- | --- |
+| `2026-12-21` | Local smoke test | Groq `openai/gpt-oss-120b` (`commentary`, `moderation`) | HTTP `200` (`930ms`, `586ms`) after reasoning-token fix | `groq: 4/100` |
+| `2026-12-21` | Local smoke test | Gemini `gemini-4-hydrogen` (`diagnostic`, `ask`) | Diagnostic HTTP `200`; `ask` hit transient `503` (fallback used) | `gemini: 3/20` |
+| `2026-12-22` | Render production | Live traffic snapshot (`GET /api/health`) | `groq` primary active (`commentary: 22`, `moderation: 11`, `ask: 0`) | `groq: 33/100`, `gemini: 0/20` |
+| `2026-12-22` | Render production | Live `POST /api/matches/demo/ask` (`"Summarize the match so far"`) | HTTP `200`, `source: "llm_verified"` | `ask: 1/20` |
+
+*Automated test suites (`npm.cmd run test:all`) always use mocked AI providers so **0 real quota** is consumed.*
+
+---
+
 ## Deployment (Free-Tier Stack)
 
-- **Database:** Neon or Supabase PostgreSQL (`DATABASE_URL`).
-- **Backend:** Render using [render.yaml](file:///a:/Projects/krikbuzz-live/render.yaml) (Web Service, `rootDir: server`, `healthCheckPath: /api/health`). Note: Render free tier spins down when idle unless pinged every 5 minutes by UptimeRobot.
-- **Frontend:** Vercel (`Root Directory: client`, [vercel.json](file:///a:/Projects/krikbuzz-live/client/vercel.json) handles SPA rewrites). Set `VITE_API_URL` and `VITE_WS_URL` (`wss://...`).
+- **Database:** Supabase PostgreSQL (`DATABASE_URL`).
+- **Backend:** Render using [`render.yaml`](render.yaml) (Web Service, `rootDir: server`, `healthCheckPath: /api/health`). Note: Render free tier spins down when idle unless pinged every 5 minutes by UptimeRobot.
+- **Frontend:** Vercel (`Root Directory: client`, [`client/vercel.json`](client/vercel.json) handles SPA rewrites). Set `VITE_API_URL` and `VITE_WS_URL` (`wss://...`).
 
 ---
 
 ## Verification Summary
 
 ### Verified
-- Automated unit & contract tests: **45/45 passed** (`npm.cmd test`).
+- Automated unit & contract tests: **47/47 passed** (`npm.cmd test`).
 - PostgreSQL integration tests on isolated `_test` DB: **20/20 passed** (`npm.cmd run test:integration`).
 - Live production QA (`qa-live.mjs` vs Render): **19/19 passed**, including API contract, RBAC (`403`), prediction locking & duplicate `409`, concurrent chat rate limit (`[201,201,201,201,201,429]`), moderation (`422`), Ask DB grounding & refusal, 50 simultaneous WS clients (`missed=0`, `duplicates=0`), and `since=` reconnect replay.
 - Same-clock localhost 50-client WS latency: `p50=1ms`, `p95=2ms`, `p99=2ms`, `max=2ms`.
 - Isolated restart recovery + AI-keys-removed test (`qa-restart-no-ai.mjs`): contiguous `seq 1..6`, fallback commentary persisted, `health=ok`.
-- Live AI smoke checks: Groq `openai/gpt-oss-120b` (`commentary` & `moderation` HTTP `200`); Gemini diagnostic HTTP `200` (`ask` handled transient `503` via fallback).
+- Vercel SPA routes verified: `/` and `/match/demo` both return `200 OK`; CORS header matches Vercel origin.
 - Production frontend build with route code-splitting (`vite build`).
 - Secret hygiene: `.env` and local-only files excluded from Git.
 
@@ -210,7 +278,7 @@ npm.cmd run build
 - UptimeRobot 5-minute monitor email alert confirmation on the deployed `/api/health` endpoint.
 
 ## Documentation
-- [Architecture](docs/ARCHITECTURE.md)
+- [Architecture](ARCHITECTURE.md)
 - [API Reference](docs/API.md)
 - [Database Design](docs/DATABASE.md)
 - [Scalability Design](docs/SCALABILITY.md)

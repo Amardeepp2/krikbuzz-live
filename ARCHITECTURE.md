@@ -87,11 +87,60 @@ HTTP Request
 
 ---
 
-## Key Design Decisions
-1. **Dependency-injected `createApp(overrides)`:** Production wires real Prisma repositories and PostgreSQL health checks; unit/contract tests inject test doubles cleanly with zero mock data in production code.
-2. **Database-authoritative auth & RBAC:** Public signup strips unknown fields and hardcodes `role: 'FAN'`. Protected routes re-verify the user from PostgreSQL so role changes or account removals take effect immediately.
-3. **Express 5 + ES Modules:** Async errors propagate natively to centralized error middleware; Zod-validated inputs are stored on `req.validated`.
-4. **PostgreSQL as Single Source of Truth:** Neither the in-memory `matchCache` nor the client state is authoritative; restarting any service resumes cleanly from persisted rows.
+## Data Model (PostgreSQL via Prisma ORM)
+
+All entities are normalized with foreign-key cascading, unique constraints, CHECK constraints, and query-specific indexes (`server/prisma/schema.prisma`):
+
+```text
+User 1──* Prediction *──1 Match 1──* Ball 1──? AICommentary
+  │                         │
+  └───* ChatMessage *───────┘
+                            └───* OverResult
+
+AiDailyUsage  (standalone UTC daily quota ledger)
+```
+
+| Entity | Key Columns | Constraints & Indexes |
+| --- | --- | --- |
+| `User` | `id`, `name`, `email`, `passwordHash`, `role` (`FAN`\|`ADMIN`), `createdAt`, `updatedAt` | Unique `email`; indexes `(role)`, `(createdAt)` |
+| `Match` | `id` (`"demo"`), `name`, `format`, `teamA`, `teamB`, `totalOvers`, `status` (`LIVE`\|`PAUSED`\|`COMPLETED`), `currentCycle`, `currentInnings`, `currentOver`, `lastSeq` | CHECKs on `currentCycle >= 1`, `currentInnings IN (1,2)`, `lastSeq >= 0`, `totalOvers >= 1` |
+| `Ball` | `id`, `matchId`, `seq`, `cycleId`, `innings`, `over`, `ball`, `batter`, `nonStriker`, `bowler`, `batsmanRuns`, `extras`, `totalRuns`, `extraType`, `isLegal`, `wicket`, `wicketType`, `dismissedBatter`, `commentary`, `createdAt` | Unique `(matchId, seq)`; indexes `(matchId, seq)`, `(matchId, cycleId, innings, over)` |
+| `Prediction` | `id`, `userId`, `matchId`, `cycleId`, `innings`, `over`, `bucket`, `points`, `status` (`PENDING`\|`SCORED`), `createdAt`, `scoredAt` | Unique `(userId, matchId, cycleId, innings, over)`; CHECK `bucket IN ('0-5','6-10','11+')`, `points IN (0,3,10)`; leaderboard index `(matchId, status, userId)` |
+| `OverResult` | `id`, `matchId`, `cycleId`, `innings`, `over`, `totalRuns`, `completedAt`, `scoredAt` | Unique `(matchId, cycleId, innings, over)` — `scoredAt` guarantees idempotent scoring |
+| `ChatMessage` | `id`, `matchId`, `userId`, `text`, `moderationStatus` (`APPROVED`\|`FLAGGED`\|`REJECTED`), `createdAt` | Pagination index `(matchId, createdAt, id)`, `(userId, createdAt)` |
+| `AICommentary` | `id`, `ballId`, `text`, `status` (`PENDING`\|`GENERATED`\|`FALLBACK`\|`FAILED`), `createdAt` | Unique `ballId` prevents duplicate generation; cascades on 7-day ball prune |
+| `AiDailyUsage` | `id`, `day` (UTC `YYYY-MM-DD`), `provider` (`groq`\|`gemini`), `feature` (`commentary`\|`ask`\|`moderation`), `count`, `updatedAt` | Unique `(day, provider, feature)`; CHECK `count >= 0` |
+
+---
+
+## Key Design Decisions & Trade-Offs
+
+| Decision | Why We Chose It | Trade-Off / Limitation |
+| --- | --- | --- |
+| **PostgreSQL `SELECT ... FOR UPDATE` for `seq` & scoring** | Eliminates sequence gaps, duplicate cycle transitions, and double-scored overs under concurrency with zero extra infrastructure | Serializes writes per match (fine for 1 ball every 2.5s; at huge multi-match scale, shard by `matchId`) |
+| **In-memory `matchCache` updated post-commit** | Slashes database read egress on free-tier Supabase/Neon while keeping PostgreSQL authoritative on restart | Cache is per-process; multi-replica deployments must replace it with Redis |
+| **In-process `createLocalPubSub()` behind adapter interface** | Zero extra cost/latency on a single Render instance; clean drop-in seam for Redis Pub/Sub | Does not fan out across multiple backend replicas until swapped for Redis |
+| **Native `ws` server instead of Socket.IO** | Matches exact `/ws?matchId=demo&since=` contract, minimal payload overhead, simple race-free catch-up control | No built-in Socket.IO fallback transports or automatic room clustering |
+| **Batched AI commentary (10 balls, connected clients only)** | Stays within free-tier quotas (Groq `100/day`, Gemini `20/day`) for 2+ months without delaying live broadcasts | Individual balls initially receive deterministic fallback text before batch upgrade |
+| **Chat rate limit (`5/10s`) runs before moderation** | Stops abusive spam bursts from exhausting LLM moderation quota or saturating the API | A blocked `422` message consumes 1 of the user's 5 attempts in that 10s window |
+| **Strict intent + numeric-claim guard in Ask the Match** | Prevents fabricated statistics, protects `20/day` quota, and handles common queries with 0 AI calls | Creative off-topic questions are deliberately declined rather than answered speculatively |
+| **7-day ball retention (active cycle preserved)** | Keeps Supabase well under the `500 MB` free-tier limit (currently `~12 MB`) without affecting leaderboard points | Deep ball-by-ball replay older than 7 days is pruned |
+| **Dependency-injected `createApp(overrides)`** | Keeps production strictly backed by Prisma/PostgreSQL while allowing fast, isolated unit/contract tests | Slight wiring boilerplate in `app.js` |
+| **Database-authoritative auth & RBAC** | Public signup forces `FAN`; protected routes verify user/role in PostgreSQL so demotions/deletions apply immediately | One indexed primary-key lookup per authenticated HTTP request |
+
+---
+
+## Required Endpoints & Tools
+
+Exact paths kept across client, server, QA scripts, and docs:
+- `GET /api/health`
+- `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`
+- `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/scoreboard`, `GET /api/matches/:id/balls?since=&limit=`
+- `POST /api/matches/:id/simulate` (admin only)
+- `POST /api/matches/:id/predictions`, `GET /api/matches/:id/predictions/me`, `GET /api/matches/:id/leaderboard`
+- `GET /api/matches/:id/chat`, `POST /api/matches/:id/chat`
+- `POST /api/matches/:id/ask`
+- `ws://<host>/ws?matchId=demo&since=`
 
 ---
 
